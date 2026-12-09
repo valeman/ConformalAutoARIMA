@@ -74,8 +74,9 @@ ConformalAutoARIMA replaces Gaussian parametric prediction intervals with **hori
 
 ---
 
-## References
+## Paper & References
 
+- **Research Paper:** [*ConformalAutoARIMA: 1,700× Faster Distribution-Free Seasonal ARIMA with Conformal Hurdle Routing and GEB-Stabilized Tails*](project/paper/conformal_autoarima_paper.pdf) ([LaTeX source](project/paper/conformal_autoarima_paper.tex)).
 - Valery Manokhin, B. Nurmatov, S. Sreenivas, and Y. Liang (2026). *Conformal Forecasting Benchmark Study*. Zenodo. [doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782)
 - Also included in the unified Python conformal library: [valeman/pyconformal](https://github.com/valeman/pyconformal) and companion [valeman/conformal-ets](https://github.com/valeman/conformal-ets).
 
