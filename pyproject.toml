@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "conformal-autoarima"
+name = "ConformalAutoARIMA"
 dynamic = ["version"]
 description = "Fast, distribution-free conformal replacement for AutoARIMA (1,700x faster than statsforecast.AutoARIMA, beating all 24 M5 organizers' baselines)."
 readme = "README.md"

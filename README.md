@@ -21,9 +21,9 @@ Built as a pure-NumPy (+ optional Numba JIT) drop-in replacement for `statsforec
 ## Installation
 
 ```bash
-pip install conformal-autoarima
+pip install ConformalAutoARIMA
 # Optional Numba JIT acceleration (10x-100x faster):
-pip install "conformal-autoarima[fast]"
+pip install "ConformalAutoARIMA[fast]"
 ```
 
 ## Quick Start
