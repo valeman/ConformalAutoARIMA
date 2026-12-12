@@ -2,19 +2,21 @@
 
 **Fast, distribution-free conformal replacement for AutoARIMA (1,700x faster than statsforecast.AutoARIMA, beating all 24 M5 organizers' baselines).**
 
+[![PyPI](https://img.shields.io/pypi/v/ConformalAutoARIMA.svg)](https://pypi.org/project/ConformalAutoARIMA/)
 [![CI](https://github.com/valeman/ConformalAutoARIMA/actions/workflows/tests.yml/badge.svg)](https://github.com/valeman/ConformalAutoARIMA/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 
-Built as a pure-NumPy (+ optional Numba JIT) drop-in replacement for `statsforecast.AutoARIMA` — zero `statsmodels`, `scipy`, or `R` dependencies, guaranteed **0% quantile crossing**, and also available inside the unified [pyconformal](https://github.com/valeman/pyconformal) library.
+Built as a pure-NumPy (+ optional Numba JIT) drop-in replacement for `statsforecast.AutoARIMA` — zero `statsmodels`, `scipy`, or `R` dependencies, guaranteed **0% quantile crossing**, and also included in the unified [conformalforecasting](https://github.com/valeman/conformalforecasting) library.
 
 ---
 
 ## Highlights
 
+- **New in v0.3.0 — Stateful Streaming Conformal SARIMA + Online RLS-AR/SAR Engine:** cuts streaming 1-step WIS by **−50.9%** vs `Laplace` (`skaters`) (**84.0%** dataset win rate across 94 held-out cross-domain datasets, **94.4% / 89.7%** empirical 95% / 90% coverage, 0 failures) and cuts multi-step geometric-mean sWIS by **−48.0%** vs v0.2.0 via strict MA invertibility / AR stationarity bounds, causal ACF seasonality discovery, dual-scale cumulative pinball Hedge, and exact finite-sample split conformal quantiles.
 - **1,720× faster** than statsforecast AutoARIMA on seasonal m=12 series (16.4 ms vs 28,273 ms per series) with tighter 90% coverage (**90.6%** vs 88.1%).
 - **M5 Competition (All 42,840 Official Series, 71.4s on 6 CPU cores):** achieves **0.6698 WRMSSE** (Dir+BU — beating all 24 official M5 organizers' baselines, −15.8% vs ARIMA_td and −26.2% vs ARIMA_bu) and **0.1979 WSPL** (beating both official ETS 0.2059 and ARIMA 0.2046; beating **24/50** Kaggle Top-50 ML winners on L10, **28/50** on L11, and **39/50** on L12!).
-- **Exact Multiplicative CSS + 2-Pass Hannan–Rissanen SARIMA Engine:** zero Kalman-filter MLE failures, Recency-Center + GEB-Stabilized Conformal Tails, Conformal Hurdle intermittent guard, optional exogenous regressors (`X`, `X_future`), and **0% quantile crossing**.
+- **Exact Multiplicative CSS + 2-Pass Hannan–Rissanen SARIMA + Online Leaky-SPD RLS-SAR:** zero Kalman-filter MLE failures, exact finite-sample split conformal calibration (`conformal_rule="split_exact_capped"`, zero infinite intervals), Conformal Hurdle intermittent guard, optional exogenous regressors (`X`, `X_future`), and **0% quantile crossing**.
 
 ---
 
@@ -45,6 +47,11 @@ print(fc.intervals)    # shape (12, 2, 2) -> non-crossing 80% and 95% intervals
 # Arbitrary multi-quantile grid (e.g., M5 9-quantile competition grid)
 pt, Q = model.forecast_quantiles(h=12, quantiles=(0.05, 0.25, 0.5, 0.75, 0.95))
 
+# Strictly causal online streaming 1-step-ahead conformal intervals (v0.3.0)
+stream_res = ConformalAutoARIMA(season_length=12).fit(y[:140]).run(
+    y[140:], alpha=(0.05, 0.10, 0.50), batch_size=10
+)
+
 # Optional exogenous regressors (e.g., promotions, SNAP, holidays)
 # model = ConformalAutoARIMA(season_length=7, nonnegative=True).fit(y_train, X=X_train)
 # fc_x = model.forecast(h=28, level=(80, 95), X_future=X_future)
@@ -60,6 +67,8 @@ pt, Q = model.forecast_quantiles(h=12, quantiles=(0.05, 0.25, 0.5, 0.75, 0.95))
 | 4-Regime Stress Suite (m=12, H=12) | statsforecast AutoARIMA | 28,272.59 | MAE 9.099 | Pinball 2.897 | 88.1% |
 | M5 Official All 42,840 Series (m=7, H=28) | **ConformalAutoARIMA** | **1.67** *(6-core wall)* | WRMSSE **0.6698** | WSPL **0.1979** | Upper q995 **98.5%** |
 | M5 Official Organizers (Scores and Ranks) | ARIMA_td / ARIMA_bu / ARIMA | — | WRMSSE 0.7957 / 0.9075 | WSPL 0.2046 | Upper q995 97.3% |
+| Cross-Domain Held-Out Streaming (94 datasets, 11 levels) | **ConformalAutoARIMA v0.3.0** | **710** *(full stream)* | MAE **0.545×** Laplace | WIS **0.491×** Laplace (**−50.9%**, 84.0% wins) | **94.4% / 89.7%** *(95% / 90%)* |
+| Cross-Domain Held-Out Streaming (94 datasets, 11 levels) | Laplace (`skaters`) / SplitConformal | — | MAE 1.000× / 2.63× | WIS 1.000× / 2.636× | 95.9% / 93.7% *(Laplace)* |
 
 ---
 
@@ -78,7 +87,7 @@ ConformalAutoARIMA replaces Gaussian parametric prediction intervals with **hori
 
 - **Research Paper:** [*ConformalAutoARIMA: 1,700× Faster Distribution-Free Seasonal ARIMA with Conformal Hurdle Routing and GEB-Stabilized Tails*](project/paper/conformal_autoarima_paper.pdf) ([LaTeX source](project/paper/conformal_autoarima_paper.tex)).
 - Valery Manokhin, B. Nurmatov, S. Sreenivas, and Y. Liang (2026). *Conformal Forecasting Benchmark Study*. Zenodo. [doi:10.5281/zenodo.24715782](https://doi.org/10.5281/zenodo.24715782)
-- Also included in the unified Python conformal library: [valeman/pyconformal](https://github.com/valeman/pyconformal) and companion [valeman/conformal-ets](https://github.com/valeman/conformal-ets).
+- Also included in the unified Python conformal forecasting library: [valeman/conformalforecasting](https://github.com/valeman/conformalforecasting) and companion [valeman/conformal-ets](https://github.com/valeman/conformal-ets).
 
 ## License
 
