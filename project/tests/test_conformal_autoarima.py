@@ -73,3 +73,46 @@ def test_exogenous_pickle_and_validation():
     assert np.isfinite(m2.predict())
     with pytest.raises(RuntimeError):
         ConformalAutoARIMA().forecast(h=4)
+
+
+def test_regime_adapt_causality_non_crossing_idempotence_and_pickle():
+    y = _seasonal(320, 12, 7)
+    # Inject abrupt slope break at test step 20 (overall index 270)
+    y[270:] += 1.8 * np.arange(1, len(y) - 270 + 1)
+    y_fit, y_te = y[:250], y[250:]
+
+    # 1. Strict causality (both batch boundary and mid-batch) for default and regime_adapt=True
+    for adapt in (False, True):
+        y_pert = y_te.copy()
+        y_pert[23:] += 5e3  # mid-batch perturbation for batch_size=10
+        r1 = ConformalAutoARIMA(season_length=12, regime_adapt=adapt).fit(y_fit).run(
+            y_te, alpha=(0.50, 0.05, 0.10), batch_size=10
+        )
+        r2 = ConformalAutoARIMA(season_length=12, regime_adapt=adapt).fit(y_fit).run(
+            y_pert, alpha=(0.50, 0.05, 0.10), batch_size=10
+        )
+        np.testing.assert_array_equal(r1.predictions[:23], r2.predictions[:23])
+        np.testing.assert_array_equal(r1.intervals[:23], r2.intervals[:23])
+
+        # Unsorted alpha=(0.50, 0.05, 0.10): 95% (idx 1) must enclose 90% (idx 2) which encloses 50% (idx 0)
+        iv = r1.intervals
+        assert np.all(np.isfinite(iv)) and np.all(np.isfinite(r1.predictions))
+        assert np.all(iv[:, 0, 1] <= iv[:, 0, 2] + 1e-9)
+        assert np.all(iv[:, 0, 2] <= iv[:, 0, 0] + 1e-9)
+        assert np.all(iv[:, 0, 0] <= r1.predictions + 1e-9)
+        assert np.all(r1.predictions <= iv[:, 1, 0] + 1e-9)
+        assert np.all(iv[:, 1, 0] <= iv[:, 1, 2] + 1e-9)
+        assert np.all(iv[:, 1, 2] <= iv[:, 1, 1] + 1e-9)
+
+    # 2. Idempotent predict_interval + update + pickle under regime_adapt=True
+    m = ConformalAutoARIMA(season_length=12, regime_adapt=True, nonnegative=True).fit(y_fit)
+    iv_a = m.predict_interval(alpha=(0.05, 0.10))
+    iv_b = m.predict_interval(alpha=(0.05, 0.10))
+    np.testing.assert_array_equal(iv_a, iv_b)
+    assert float(np.min(iv_a)) >= 0.0
+    m.update(y_te[:15])
+    m_rt = pickle.loads(pickle.dumps(m))
+    np.testing.assert_array_equal(
+        m.predict_interval(alpha=(0.05, 0.10)),
+        m_rt.predict_interval(alpha=(0.05, 0.10)),
+    )

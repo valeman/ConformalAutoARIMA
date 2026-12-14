@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 from conformal_autoarima._base import ForecastResult, UnivariateResult
 from conformal_autoarima._core import ConformalAutoARIMA
