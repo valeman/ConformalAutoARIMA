@@ -17,8 +17,9 @@
 \setlist{nosep}
 \usepackage[labelfont=bf]{caption}
 \usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
 \usepackage{hyperref}
-\emergencystretch=2em
+\emergencystretch=3em
 
 \newcommand{\mt}[1]{\textsf{#1}}
 \newcommand{\code}[1]{\texttt{#1}}
@@ -46,7 +47,7 @@ with Conformal Hurdle Routing and GEB-Stabilized Tails}
 
 \author{Valery Manokhin\\\small Independent Researcher\\\small \url{https://valeriy.ai}}
 
-\date{9 December 2026}
+\date{16 December 2026}
 
 \begin{document}
 \maketitle
@@ -54,9 +55,9 @@ with Conformal Hurdle Routing and GEB-Stabilized Tails}
 \begin{abstract}
 Seasonal Autoregressive Integrated Moving Average (\code{AutoARIMA})---popularized by Hyndman and Khandakar's stepwise algorithm in R's \code{forecast} and ported to Python in Nixtla's \code{statsforecast}---remains a foundational statistical model across econometrics, operations research, and retail demand planning. Yet classical \code{AutoARIMA} suffers from four structural failures in modern large-scale probabilistic forecasting: (i)~iterative Kalman-filter state-space maximum likelihood estimation (BFGS-MLE) across seasonal orders is prohibitively slow ($>28$\,s per seasonal $m=12$ series in \code{statsforecast}), blocking real-time and multi-thousand-series deployment; (ii)~one-shot in-sample AICc selection commits to a single fragile $(p,d,q)(P,D,Q)_m$ order; (iii)~symmetric Gaussian prediction intervals derived from linear innovation variance $\sigma^2 \sum_{j=0}^{k-1}\psi_j^2$ ignore skewness, non-negativity boundaries, volatility shifts, and heavy tails; and (iv)~unconstrained ARMA roots frequently explode or collapse on zero-inflated intermittent retail series, explaining why official M5 Competition \mt{ARIMA\_bu} ($0.9075$ WRMSSE) and \mt{ARIMA\_td} ($0.7957$) trail exponential smoothing by 18\%--35\%.
 
-We introduce \textbf{ConformalAutoARIMA}, a pure-NumPy (with optional Numba JIT compilation and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) distribution-free conformal replacement for \code{AutoARIMA}, released standalone as \code{conformal-autoarima} (\url{https://github.com/valeman/ConformalAutoARIMA}) and integrated into \code{pyconformal.auto} (\code{v0.1.18}). \mt{ConformalAutoARIMA} combines five tightly integrated innovations: (1)~an \textbf{exact multiplicative Conditional Sum-of-Squares (CSS) grid} with 3-cycle warmup paired with a \textbf{2-pass iterative Hannan--Rissanen SARIMA solver} and automatic Box--Cox ($\lambda\in\{0, 0.5, 1\}$) transforms, completely eliminating Kalman-filter BFGS bottlenecks; (2)~\textbf{original-scale causal multi-step cross-validation Hedge}, replacing in-sample single-model AICc selection; (3)~\textbf{signed per-horizon conformal quantiles with Recency-Center + Guided Empirical Bayes (GEB)-Stabilized Tails}, adapting center quantiles ($\rho=0.993$) to volatility shifts while preserving full-history tail effective sample size at $0.005/0.995$; (4)~a \textbf{causal EWMA scale floor} and \textbf{Syntetos--Boylan Conformal Hurdle intermittent guard} (Croston-SBA + TSB + IMAPA with GEB weekday-phase shrinkage) that eliminates sparse-SKU AR explosions; and (5)~optional \textbf{causal log-linear ridge exogenous regressors} (\code{X}, \code{X\_future}) with guaranteed \textbf{0.00\% quantile crossing}.
+We introduce \textbf{ConformalAutoARIMA}, a pure-NumPy (with optional Numba JIT compilation and zero \code{statsmodels}, \code{statsforecast}, \code{scipy}, or R dependencies) distribution-free conformal replacement for \code{AutoARIMA}, released standalone on PyPI as \code{conformal-autoarima} (\code{v0.2.0}, \url{https://github.com/valeman/ConformalAutoARIMA}) and inside the unified \code{conformalforecasting} suite (\code{v0.3.1}, \url{https://github.com/valeman/conformalforecasting}). \mt{ConformalAutoARIMA} combines five tightly integrated innovations: (1)~an \textbf{exact multiplicative Conditional Sum-of-Squares (CSS) grid} with 3-cycle warmup paired with a \textbf{2-pass iterative Hannan--Rissanen SARIMA solver} and automatic Box--Cox ($\lambda\in\{0, 0.5, 1\}$) transforms, completely eliminating Kalman-filter BFGS bottlenecks; (2)~\textbf{original-scale causal multi-step cross-validation Hedge}, replacing in-sample single-model AICc selection; (3)~\textbf{signed per-horizon conformal quantiles with Recency-Center + Guided Empirical Bayes (GEB)-Stabilized Tails}, adapting center quantiles ($\rho=0.993$) to volatility shifts while preserving full-history tail effective sample size at $0.005/0.995$; (4)~a \textbf{causal EWMA scale floor} and \textbf{Syntetos--Boylan Conformal Hurdle intermittent guard} (Croston-SBA + TSB + IMAPA with GEB weekday-phase shrinkage) that eliminates sparse-SKU AR explosions; and (5)~optional \textbf{causal log-linear ridge exogenous regressors} (\code{X}, \code{X\_future}) with guaranteed \textbf{0.00\% quantile crossing}.
 
-On a 4-regime seasonal stress suite ($m=12, H=12$), \mt{ConformalAutoARIMA} runs \textbf{1,720$\times$ faster} than official \code{statsforecast.AutoARIMA} ($16.44$\,ms vs.\ $28,272.59$\,ms per series) with tighter 90\% empirical coverage (\textbf{90.6\%} vs.\ $88.1\%$) and zero failures. On the complete \textbf{official M5 Competition} across all \textbf{42,840 hierarchical Walmart retail series} (Levels L1--L12, $H=28$, 9 quantiles, zero exogenous features), \mt{ConformalAutoARIMA} finishes in \textbf{71.4 seconds} on 6 CPU cores ($1.67$\,ms wall time/series) and achieves \textbf{0.6698 WRMSSE} (Dir+BU; $0.6701$ BU)---\textbf{beating all 24 official M5 organizers' baselines} ($-15.8\%$ vs.\ \mt{ARIMA\_td} $0.7957$, $-26.2\%$ vs.\ \mt{ARIMA\_bu} $0.9075$, and even beating exogenous \mt{ARIMAX} $0.6906$, \mt{ESX} $0.6791$, and \#1 organizer \mt{ES\_bu} $0.6710$)---and \textbf{0.1979 WSPL} ($-3.9\%$ vs.\ official \mt{ETS} $0.2059$, $-3.3\%$ vs.\ \mt{ARIMA} $0.2046$). On granular retail SKU levels, pure statistical \mt{ConformalAutoARIMA} beats \textbf{24/50} Kaggle Top-50 ML winners on L10 ($0.3093$), \textbf{28/50} on L11 ($0.2876$), and \textbf{39/50} on L12 ($0.2775$). Finally, embedding \mt{ConformalAutoARIMA} inside our unified meta-forecaster \mt{ConformalAutoForecast} with official M5 calendar covariates pushes all-42,840-series M5 accuracy to \textbf{0.6123 WRMSSE} and \textbf{0.1905 WSPL} in 4.9 minutes on 6 CPU cores---closing \textbf{61.8\%} of the Accuracy gap and \textbf{55.1\%} of the Uncertainty gap from the best statistical organizer to Kaggle Top-50 ML solutions without gradient boosting or neural networks.
+On a 4-regime seasonal stress suite ($m=12, H=12$), \mt{ConformalAutoARIMA} runs \textbf{1,720$\times$ faster} than official \code{statsforecast.AutoARIMA} ($16.44$\,ms vs.\ $28,272.59$\,ms per series) with tighter 90\% empirical coverage (\textbf{90.6\%} vs.\ $88.1\%$) and zero failures. On the complete \textbf{official M5 Competition} across all \textbf{42,840 hierarchical Walmart retail series} (Levels L1--L12, $H=28$, 9 quantiles, zero exogenous features), \mt{ConformalAutoARIMA} finishes in \textbf{71.4 seconds} on 6 CPU cores ($1.67$\,ms wall time/series) and achieves \textbf{0.6698 WRMSSE} (Dir+BU; $0.6701$ BU)---\textbf{beating all 24 official M5 organizers' baselines} ($-15.8\%$ vs.\ \mt{ARIMA\_td} $0.7957$, $-26.2\%$ vs.\ \mt{ARIMA\_bu} $0.9075$, and even beating exogenous \mt{ARIMAX} $0.6906$, \mt{ESX} $0.6791$, and \#1 organizer \mt{ES\_bu} $0.6710$)---and \textbf{0.1979 WSPL} ($-3.9\%$ vs.\ official \mt{ETS} $0.2059$, $-3.3\%$ vs.\ \mt{ARIMA} $0.2046$), beating \textbf{24/50} Kaggle Top-50 ML winners on L10, \textbf{28/50} on L11, and \textbf{39/50} on L12. Scaling to a \textbf{2,811-dataset streaming benchmark} across five equal-weight collections (84 methods, zero failures across 2,983 non-held datasets), \mt{ConformalAutoARIMA} ranks \textbf{\#3 of 84 overall} at \textbf{0.593 relative WIS} ($[0.546, 0.643]$, $-40.7\%$ vs.\ Split Conformal, $-37.1\%$ vs.\ \mt{Laplace\_skaters} $0.943$, textbook \textbf{94.4\% / 90.3\% / 81.4\%} coverage at 95\%/90\%/80\%, $90.3\%$ win rate, zero faults), and \textbf{\#3 of 89 methods} on the zero-BOOM 158-dataset core (\textbf{0.647 relative WIS}, $[0.588, 0.702]$, \textbf{94.2\% / 90.0\%} coverage, zero faults). On the \textbf{Unified Conformal Forecasting Benchmark (UCFB v1.1)}, \mt{ConformalAutoARIMA} enters the 90\% Model Confidence Set on \emph{both} horizons: \textbf{\#2 of 18 overall / \#1 standalone model} on Track A one-step online (336 units, $0.6404$ rel.\ WIS, exact $95.2\%/90.5\%$ coverage, $0.264$\,s median, $35\times$ faster than \mt{Laplace\_skaters}, zero faults; $0.6265$ on the 128-unit lockbox) and \textbf{\#3 of 13 overall} on Track B multi-step rollouts (242 views / 2,534 windows, $0.6617$ rel.\ CRPS, $0.6475$ MSIS, zero faults) in just \textbf{0.032\,s median wall time}---\textbf{81$\times$ faster} than \mt{Laplace\_0.17.0} ($2.591$\,s; \textbf{106$\times$ faster} on the sealed lockbox). Embedding \mt{ConformalAutoARIMA} inside our unified \mt{ConformalAutoForecast} with official M5 calendar covariates pushes all-42,840-series M5 accuracy to \textbf{0.6123 WRMSSE} and \textbf{0.1905 WSPL} in 4.9 minutes on 6 CPU cores.
 \end{abstract}
 
 \noindent\textbf{Keywords:} AutoARIMA; SARIMA; conformal prediction; Hannan--Rissanen; conditional sum of squares; intermittent demand; M5 competition; probabilistic forecasting; Guided Empirical Bayes.
@@ -83,7 +84,7 @@ We introduce \textbf{ConformalAutoARIMA}, a ground-up redesign of automatic seas
     \item \textbf{Original-Scale Causal Multi-Step CV Hedge (Section~\ref{sec:cv_hedge}):} Instead of selecting a single AICc winner in transformed space, we evaluate analytical $k$-step-ahead historical rollouts mapped back to the original scale and combine all candidate specifications via exponentially weighted Hedge on causal multi-step pinball and RMSE loss.
     \item \textbf{Signed Per-Horizon Conformal Quantiles with Recency-Center + GEB-Stabilized Tails (Section~\ref{sec:conformal_layer}):} We replace symmetric Gaussian intervals with horizon-specific signed empirical quantiles of locally scaled $k$-step errors, introducing \emph{Recency-Center + GEB-Stabilized Tails} to combine fast center adaptation ($\rho=0.993$) with guaranteed extreme-tail effective sample size (Proposition~\ref{prop:tail_ess}).
     \item \textbf{Causal Scale Floor \& Syntetos--Boylan Conformal Hurdle Intermittent Guard (Section~\ref{sec:hurdle}):} We diagnose and cure both out-of-stock EWMA scale underflow and sparse-SKU AR explosions via automatic causal routing of zero-inflated non-negative series (\code{zero\_frac >= 0.15}) to an exact Conformal Hurdle ensemble (Croston-SBA + TSB + IMAPA + GEB weekday-phase shrinkage). Controlled ablation on all 42,840 sealed M5 series shows this slashes BU WRMSSE by \textbf{42.9\%} ($1.1731 \to 0.6701$) and lifts L12 Top-50 wins from $5/50$ to \textbf{39/50}.
-    \item \textbf{Exogenous Regressors, Open-Source Software, and Complete M5 Validation (Sections~\ref{sec:experiments}--\ref{sec:software}):} Supporting causal log-linear ridge exogenous regressors (\code{X}, \code{X\_future}) and zero external dependencies beyond NumPy, \mt{ConformalAutoARIMA} beats all 24 official M5 organizers in \textbf{71.4 seconds} on 6 CPU cores, ships standalone as \code{conformal-autoarima} (\code{v0.1.0}) and inside \code{pyconformal} (\code{v0.1.18}), and powers our unified meta-forecaster \mt{ConformalAutoForecast}.
+    \item \textbf{Exogenous Regressors, Open-Source Software, and Multi-Scale Empirical Validation (Sections~\ref{sec:experiments}--\ref{sec:software}):} Supporting causal log-linear ridge exogenous regressors (\code{X}, \code{X\_future}) and zero external dependencies beyond NumPy, \mt{ConformalAutoARIMA} beats all 24 official M5 organizers in \textbf{71.4 seconds} on 6 CPU cores, ranks \textbf{\#3 of 84 methods} across 2,811 streaming datasets ($0.593$ rel.\ WIS, zero faults) and \textbf{\#3 of 89} on the 158-dataset zero-BOOM core ($0.647$), ranks \textbf{\#2 on UCFB v1.1 Track A} ($0.6404$, \#1 standalone) and \textbf{\#3 on Track B} ($0.6617$ at \textbf{81$\times$ the speed of Laplace}), ships standalone on PyPI as \code{conformal-autoarima} (\code{v0.2.0}) and inside \code{conformalforecasting} (\code{v0.3.1}), and powers our unified meta-forecaster \mt{ConformalAutoForecast}.
 \end{itemize}
 
 % ======================================================================
@@ -250,7 +251,7 @@ Let $M$ be the number of causal historical origins and $\rho \in (0, 1)$ the rec
 \section{Empirical Evaluation}
 \label{sec:experiments}
 
-We evaluate \mt{ConformalAutoARIMA} across three complementary benchmarks: (1)~a head-to-head 4-regime seasonal stress suite against official \code{statsforecast.AutoARIMA} (\code{v2.1.1}); (2)~the complete \textbf{42,840-series official M5 Competition} (Accuracy WRMSSE and Uncertainty WSPL across L1--L12, compared against all 24 organizers' benchmarks and all 50 Kaggle Top-50 ML winners); and (3)~a controlled ablation study quantifying each architectural breakthrough.
+We evaluate \mt{ConformalAutoARIMA} across five complementary benchmarks: (1)~a head-to-head 4-regime seasonal stress suite against official \code{statsforecast.AutoARIMA} (\code{v2.1.1}); (2)~the complete \textbf{42,840-series official M5 Competition} (Accuracy WRMSSE and Uncertainty WSPL across L1--L12, compared against all 24 organizers' benchmarks and all 50 Kaggle Top-50 ML winners); (3)~a controlled ablation study quantifying each architectural breakthrough; (4)~a blind 29-dataset (312-series) cross-domain benchmark; and (5)~the \textbf{2,811-dataset streaming benchmark (84 methods)} and \textbf{UCFB v1.1 dual-horizon benchmark} (Track A one-step \& Track B multi-step).
 
 \subsection{Head-to-Head vs.\ Official \code{statsforecast.AutoARIMA} (4-Regime Stress Suite)}
 \label{sec:stress}
@@ -377,16 +378,95 @@ Variant & BU WRMSSE & Dir+BU WRMSSE & Overall WSPL & L12 SKU WSPL & L10/L11/L12 
 
 To verify generalization beyond retail M5, we locked all cross-domain enhancements (active-window intermittency detection, short-series Damped-Holt conformal fallback, exact scale invariance across $[10^{-6}, 10^{20}]$, safe transform-space quantile clamping, and finite-sample conformal quantile adjustment) after auditing a 261-series development split and ran a single blind evaluation on \textbf{312 untouched held-out test series} spanning \textbf{29 public datasets} (Monash + ETT/LTSF across 9 domains and 7 frequencies, 15\,s/series budget). \mt{ConformalAutoARIMA} achieves \textbf{312/312 completions (0.0\% failures, 0.00\% quantile crossings)} at \textbf{59.5\,ms mean} ($56.2$\,ms median; \textbf{95$\times$ faster} than \code{statsforecast.AutoARIMA}'s $5,636$\,ms mean), \textbf{0.7642 MedMASE}, \textbf{0.3395 MedsWIS}, and \textbf{90.7\% empirical 90\% coverage} (93.2\% at 95\%). In the exact midrank Friedman--Nemenyi ranking across all $N=307$ common series and 8 reliable models ($\chi^2 = 318.36$, $p = 7.24 \times 10^{-65}$, $\mathrm{CD}_{0.05} = 0.599$), \mt{ConformalAutoARIMA} ranks \textbf{\#2 overall on sWIS (3.611)} (behind only our unified \mt{ConformalAutoForecast} at $3.445$)---beating \#4 \code{sf.AutoETS} ($4.401$) by more than the Nemenyi critical difference ($0.790 > 0.599$) and winning \textbf{22/29 datasets} on paired Wilcoxon tests ($N=308$, geometric-mean sWIS ratio $0.8026$ [$0.697, 0.898$], $p = 1.53 \times 10^{-3}$, Cov90 $90.5\%$ vs.\ $87.2\%$)---while official \code{statsforecast.AutoARIMA} fails or times out on \textbf{53.5\% (167/312)} of series and under-covers at \textbf{81.2\%} (90\% target) and \textbf{86.4\%} (95\% target) even on the $N=145$ easier series it completes (where \mt{ConformalAutoARIMA} cuts geometric-mean sWIS by $-25.1\%$, $0.7489$ [$0.565, 0.928$], with $87.4\%$ coverage).
 
+\subsection{Large-Scale 2,811-Dataset Streaming Study and UCFB v1.1 Dual-Horizon Benchmark}
+\label{sec:large_ucfb_arima}
+
+To validate robustness, calibration, and throughput at full cross-domain scale without failures or cherry-picking, we evaluate \mt{ConformalAutoARIMA} on two large-scale public conformal forecasting benchmarks covering both one-step online streaming and multi-step batch rollouts:
+
+\paragraph{1. 2,811-Dataset Multi-Collection Streaming Benchmark (84 Methods) and Zero-BOOM 158-Dataset Core (89 Methods).}
+Under the strictly causal batch-10 streaming protocol of \cite{manokhin2026study}, \mt{ConformalAutoARIMA} and all companion models in \code{conformalforecasting v0.3.1} completed all \textbf{2,983 non-held datasets} with \textbf{zero failed series, zero NaNs, zero infinite bounds, and zero refusals}. The full-corpus leaderboard (\emph{Set A}, $N=2{,}811$ common datasets across 84 methods) weights five collections equally at $20\%$ each (BOOM $2{,}659$, LOTSA $57$, TIME $48$, classic \code{fpp} $25$, \code{fev}/GiftEval/Chronos $22$). To rule out BOOM dominance, \emph{Set V1} ($N=158$ common datasets across 89 methods) removes BOOM completely and weights the remaining four collections equally at $25\%$ each (LOTSA $56$, TIME $47$, classic \code{fpp} $27$, \code{fev}/GiftEval/Chronos $28$).
+
+Table~\ref{tab:large_stream_arima} shows that \mt{ConformalAutoARIMA} ranks \textbf{\#3 of 84 methods overall} on Set A (behind only companion \mt{ConformalAutoETS} $0.560$ and unified \mt{ConformalAutoForecast} $0.580$) at \textbf{0.593 relative WIS} ($95\%$ CI $[0.546, 0.643]$, \textbf{-40.7\%} vs.\ Split Conformal, \textbf{-37.1\%} vs.\ \mt{Laplace\_skaters} $0.943$), achieving \textbf{0.594 CRPS}, \textbf{0.599 MASE}, \textbf{90.3\% win rate}, and textbook multi-level calibration (\textbf{94.4\% / 90.3\% / 81.4\%} at $95\%/90\%/80\%$). Excluding BOOM entirely on Set V1 (158 datasets, 89 methods), \mt{ConformalAutoARIMA} again ranks \textbf{\#3 overall} at \textbf{0.647 relative WIS} ($[0.588, 0.702]$, $0.647$ CRPS, $0.668$ MASE, $91.5\%$ wins, exact \textbf{94.2\% / 90.0\% / 80.7\%} empirical coverage, $0$ faults), substantially outperforming \mt{CSP\_auto\_plus2} ($0.705$), \mt{AgACI\_EnbPI} ($0.776$), \mt{RCI} ($0.779$), \mt{EnbPI\_Ridge} ($0.790$), \mt{DtACI} ($0.817$), \mt{BCACI\_clip} ($0.818$), \mt{RollingOriginCP} ($0.827$), \mt{SplitConformal} ($1.000$), and \mt{Laplace\_skaters} ($1.038$).
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Large-scale strictly causal streaming benchmark: \emph{Set A} (2,811 common datasets across 5 equal-weight collections, 84 methods) and zero-BOOM \emph{Set V1} (158 common datasets across 4 equal-weight collections, 89 methods). Ratios relative to \mt{SplitConformal} ($1.000$); lower is better. All six \code{conformalforecasting} models record $0$ faults and $0$ non-finite units.}\label{tab:large_stream_arima}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Set A (2,811 datasets, 84 methods, 5 collections)}} & \multicolumn{5}{c}{\textbf{Set V1 (158 zero-BOOM datasets, 89 methods)}} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Method & Rel.\ WIS (95\% CI) & CRPS & MASE & Win\% & Cov95/90 & Rel.\ WIS (95\% CI) & CRPS & MASE & Win\% & Cov95/90 \\
+\midrule
+\mt{ConformalAutoETS} & \textbf{0.560} {\scriptsize[0.514, 0.609]} & \textbf{0.561} & \textbf{0.568} & \textbf{91.8} & 93.2/88.8 & \textbf{0.630} {\scriptsize[0.571, 0.687]} & \textbf{0.630} & 0.654 & 92.8 & 93.1/88.5 \\
+\mt{ConformalAutoForecast} & 0.580 {\scriptsize[0.533, 0.630]} & 0.581 & 0.587 & \textbf{91.8} & 94.3/90.1 & \textbf{0.630} {\scriptsize[0.574, 0.685]} & \textbf{0.630} & \textbf{0.652} & \textbf{93.5} & 94.0/89.7 \\
+\textbf{\mt{ConformalAutoARIMA}} & \textbf{0.593} {\scriptsize[0.546, 0.643]} & \textbf{0.594} & \textbf{0.599} & \textbf{90.3} & \textbf{94.4/90.3} & \textbf{0.647} {\scriptsize[0.588, 0.702]} & \textbf{0.647} & \textbf{0.668} & \textbf{91.5} & \textbf{94.2/90.0} \\
+\mt{ConformalAutoTheta} & 0.614 {\scriptsize[0.567, 0.666]} & 0.615 & 0.625 & 87.2 & 94.7/90.6 & 0.672 {\scriptsize[0.610, 0.730]} & 0.671 & 0.700 & 88.7 & 94.6/90.5 \\
+\mt{ConformalAutoMFLES} & 0.618 {\scriptsize[0.568, 0.670]} & 0.618 & 0.628 & 87.5 & 94.3/90.4 & 0.674 {\scriptsize[0.613, 0.733]} & 0.674 & 0.700 & 88.2 & 94.1/90.1 \\
+\mt{ConformalAutoTBATS} & 0.641 {\scriptsize[0.587, 0.699]} & 0.642 & 0.654 & 82.4 & 94.4/90.1 & 0.712 {\scriptsize[0.645, 0.781]} & 0.712 & 0.741 & 81.7 & 94.2/89.8 \\
+\midrule
+\mt{CSP\_auto\_plus2} & 0.642 {\scriptsize[0.593, 0.698]} & 0.643 & 0.639 & 85.6 & 94.0/89.8 & 0.705 {\scriptsize[0.643, 0.767]} & 0.705 & 0.716 & 85.8 & 93.6/89.3 \\
+\mt{RCI} & 0.773 {\scriptsize[0.724, 0.821]} & 0.774 & 0.790 & 77.9 & 90.8/84.7 & 0.779 {\scriptsize[0.719, 0.833]} & 0.780 & 0.801 & 79.8 & 90.0/83.6 \\
+\mt{AgACI\_EnbPI} & 0.776 {\scriptsize[0.726, 0.825]} & 0.777 & 0.787 & 79.3 & 92.7/87.7 & 0.776 {\scriptsize[0.718, 0.829]} & 0.777 & 0.800 & 81.5 & 92.1/86.8 \\
+\mt{BCACI\_clip} & 0.780 {\scriptsize[0.736, 0.824]} & 0.759 & 0.838 & 71.9 & 93.2/88.7 & 0.818 {\scriptsize[0.766, 0.863]} & 0.817 & 0.841 & 72.9 & 92.8/88.2 \\
+\mt{DtACI} & 0.810 {\scriptsize[0.767, 0.851]} & 0.809 & 0.838 & 75.5 & 91.5/86.7 & 0.817 {\scriptsize[0.766, 0.862]} & 0.816 & 0.841 & 77.9 & 91.1/86.3 \\
+\mt{Laplace\_skaters} & 0.943 {\scriptsize[0.838, 1.082]} & 0.947 & 0.835 & 59.3 & 95.0/91.5 & 1.038 {\scriptsize[0.917, 1.188]} & 1.042 & 0.960 & 57.6 & 94.9/91.2 \\
+\mt{SplitConformal} & 1.000 {\scriptsize[1.000, 1.000]} & 1.000 & 1.000 & 52.4 & 89.9/84.1 & 1.000 {\scriptsize[1.000, 1.000]} & 1.000 & 1.000 & 55.4 & 89.0/83.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{2. Unified Conformal Forecasting Benchmark (UCFB v1.1): Dual-Horizon Track A \& Track B.}
+On \textbf{UCFB v1.1} \cite{manokhin2026ucfb} (\url{https://conformalbenchmark.org}), which enforces canonical-series split discipline, Diebold--Mariano (DM) tests with Benjamini--Hochberg FDR control, and 90\% Hansen Model Confidence Sets (MCS), \mt{ConformalAutoARIMA} achieves standout dual-horizon efficiency and accuracy (Table~\ref{tab:ucfb_arima}):
+\begin{itemize}
+    \item \textbf{Track A (One-Step Online, 336 units / 7 equal-weight pillars; 128-unit lockbox):} \mt{ConformalAutoARIMA} ranks \textbf{\#2 of 18 overall}---and \textbf{\#1 standalone statistical model}---at \textbf{0.6404 relative WIS} ($[0.5756, 0.7049]$, DM $t=-9.01$, BH-FDR $p=1.41\times 10^{-16}$, $\mathrm{MCS}\;p=0.727$, \textbf{296/336 wins} vs.\ Split Conformal, exact \textbf{95.2\% / 90.5\%} coverage, $0$ faults) in \textbf{0.264\,s median wall time} (\textbf{35$\times$ faster} than \mt{Laplace\_skaters} $9.228$\,s and \textbf{16$\times$ faster} than \mt{CSP\_Ultra} $4.339$\,s). On the 128-unit sealed lockbox, it strengthens to \textbf{0.6265 relative WIS} ($[0.5057, 0.7492]$, \textbf{114/128 wins}, \textbf{94.9\% / 90.6\%} coverage, $\mathrm{MCS}\;p=0.684$, $0$ faults).
+    \item \textbf{Track B (Multi-Step Batch Rollouts, 242 views / 2,534 windows; 88-view / 847-window lockbox):} \mt{ConformalAutoARIMA} ranks \textbf{\#3 of 13 overall} at \textbf{0.6617 relative CRPS} ($[0.5906, 0.7360]$) and \textbf{0.6475 relative MSIS} (DM $t=-7.35$, BH-FDR $p=5.71\times 10^{-12}$, $\mathrm{MCS}\;p=0.108$, $0$ faults) in just \textbf{0.032\,s median wall time}---\textbf{81$\times$ faster} than \mt{Laplace\_0.17.0} ($2.591$\,s) and \textbf{8.7$\times$ faster} than \mt{ConformalAutoETS} ($0.278$\,s). On the 88-view / 847-window sealed lockbox, \mt{ConformalAutoARIMA} reaches \textbf{0.6272 CRPS / 0.5822 MSIS} ($92.1\%$ Cov95, $\mathrm{MCS}\;p=0.213$, $0$ faults) in \textbf{0.024\,s median wall time} (\textbf{106$\times$ faster} than \mt{Laplace}).
+\end{itemize}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\caption{UCFB v1.1 dual-horizon evaluation \cite{manokhin2026ucfb}: Track A (336 one-step units / 7 pillars; 128-unit lockbox; vs.\ \mt{SplitConformal}) and Track B (242 multi-step views / 2,534 windows; 88-view / 847-window lockbox; vs.\ \mt{Laplace\_0.17.0}). \mt{ConformalAutoARIMA} finishes in the 90\% MCS on both tracks with $0$ faults and is 81$\times$--106$\times$ faster than \mt{Laplace} on Track B.}\label{tab:ucfb_arima}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\multicolumn{10}{@{}l}{\emph{Track A: One-Step Online (18 methods; Rel.\ WIS vs.\ \mt{SplitConformal})}} \\
+Method & All (336u) & 95\% CI & Lockbox (128u) & DM $t$ & BH-FDR $p$ & MCS $p$ & Cov95/90 & Faults & Med.\ Wall (s) \\
+\midrule
+\mt{ConformalAutoForecast} & \textbf{0.6349} & [0.5715, 0.6976] & \textbf{0.6156} & $-9.29$ & $3.75\times 10^{-17}$ & 1.000 & 95.1 / 90.5\% & 0 & 0.261 \\
+\textbf{\mt{ConformalAutoARIMA}} & \textbf{0.6404} & \textbf{[0.5756, 0.7049]} & \textbf{0.6265} & \textbf{$-9.01$} & \textbf{$1.41\times 10^{-16}$} & \textbf{0.727} & \textbf{95.2 / 90.5\%} & \textbf{0} & \textbf{0.264} \\
+\mt{ConformalAutoETS} & 0.6550 & [0.5920, 0.7179] & 0.6368 & $-8.52$ & $3.37\times 10^{-15}$ & 0.727 & 93.8 / 89.3\% & 0 & \textbf{0.191} \\
+\mt{CSP\_Ultra} & 0.6627 & [0.5847, 0.7509] & 0.6871 & $-8.40$ & $5.79\times 10^{-15}$ & 0.727 & 96.2 / 92.3\% & 1 & 4.339 \\
+\mt{CSP\_Plus} & 0.6858 & [0.6201, 0.7524] & 0.6667 & $-7.85$ & $1.42\times 10^{-13}$ & 0.153 & 97.1 / 94.9\% & 0 & 0.801 \\
+\mt{BCACI\_clip} & 0.8297 & [0.7880, 0.8703] & 0.8015 & $-6.67$ & $1.57\times 10^{-10}$ & 0.000 & 94.6 / 89.7\% & 0 & 0.492 \\
+\mt{Laplace\_skaters} & 0.9161 & [0.8343, 1.0105] & 0.9197 & $-2.56$ & $1.14\times 10^{-2}$ & 0.000 & 95.0 / 91.1\% & 0 & 9.228 \\
+\midrule
+\multicolumn{10}{@{}l}{\emph{Track B: Multi-Step Batch Rollouts (13 methods; Rel.\ CRPS \& MSIS vs.\ \mt{Laplace\_0.17.0})}} \\
+Method & CRPS (242v) & 95\% CI & Lockbox (88v) & MSIS (All) & DM $t$ & MCS $p$ & Cov95 (All/LB) & Faults & Med.\ Wall (s) \\
+\midrule
+\mt{CEP\_C4\_d92c2fa} & \textbf{0.5965} & [0.5338, 0.6621] & \textbf{0.5462} & \textbf{0.5845} & $-9.59$ & 1.000 & 91.8 / 93.5\% & 0 & 0.096 \\
+\mt{ConformalAutoETS} & 0.6483 & [0.5811, 0.7192] & 0.6055 & 0.7086 & $-7.98$ & 0.108 & 93.0 / 95.2\% & 0 & 0.278 \\
+\textbf{\mt{ConformalAutoARIMA}} & \textbf{0.6617} & \textbf{[0.5906, 0.7360]} & \textbf{0.6272} & \textbf{0.6475} & \textbf{$-7.35$} & \textbf{0.108} & \textbf{89.6 / 92.1\%} & \textbf{0} & \textbf{0.032} \\
+\mt{ConformalAutoForecast} & 0.6693 & [0.6044, 0.7381] & 0.6123 & 0.6266 & $-7.87$ & 0.108 & 90.9 / 93.7\% & 0 & 0.133 \\
+\mt{ConformalAutoTBATS} & 0.6719 & [0.6065, 0.7408] & 0.6036 & 0.6272 & $-7.72$ & 0.108 & 88.7 / 92.3\% & 0 & 0.040 \\
+\mt{CSP\_Ultra\_v110} & 0.6875 & [0.6231, 0.7557] & 0.6386 & 0.6721 & $-7.54$ & 0.108 & 89.6 / 92.9\% & 0 & 0.290 \\
+\mt{Laplace\_0.17.0} & 1.0000 & [1.0000, 1.0000] & 1.0000 & 1.0000 & $0.00$ & 0.000 & 95.6 / 95.8\% & 0 & 2.591 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 % ======================================================================
 \section{Software Engineering and Reproducibility}
 \label{sec:software}
 
 \mt{ConformalAutoARIMA} ships under the MIT license with \code{numpy>=1.22} as its sole hard dependency and optional \code{numba>=0.59} JIT acceleration via \code{[fast]}:
+{\sloppy
 \begin{itemize}
-    \item \textbf{Unified forecasting flagship:} \code{pip install "conformalforecasting[fast]"} (\url{https://pypi.org/project/conformalforecasting/}, \url{https://github.com/valeman/conformalforecasting}, docs \url{https://valeman.github.io/conformalforecasting/}, v0.2.0), providing all 22 conformal forecasters plus the drop-in \code{ConformalForecast} multi-series panel API.
-    \item \textbf{Standalone package:} \url{https://github.com/valeman/ConformalAutoARIMA} (\code{conformal-autoarima} v0.1.0).
-    \item \textbf{General conformal library:} \url{https://github.com/valeman/pyconformal} (\code{pip install "pyconformal[fast]"}, module \code{pyconformal.auto}).
-\end{itemize}
+    \item \textbf{Unified forecasting flagship:} \code{pip install "conformalforecasting[fast]"} (\url{https://pypi.org/project/conformalforecasting/}, \url{https://github.com/valeman/conformalforecasting}, docs \url{https://valeman.github.io/conformalforecasting/}, v0.3.1), providing all 22 conformal forecasters plus the drop-in \code{ConformalForecast} multi-series panel API.
+    \item \textbf{Standalone package:} \code{pip install "conformal-autoarima[fast]"} (\url{https://pypi.org/project/conformal-autoarima/}, \url{https://github.com/valeman/ConformalAutoARIMA}, v0.2.0).
+    \item \textbf{Live benchmark portal:} \url{https://conformalbenchmark.org} (UCFB v1.1 \cite{manokhin2026ucfb}).
+\end{itemize}}
 All pure-NumPy linear algebra fallbacks use vectorized BLAS routines outside Numba kernels, ensuring fast CI execution even without Numba. Every class supports non-mutating multi-step \code{forecast(h, level=..., X\_future=...)} and \code{forecast\_quantiles}, rolling-origin streaming \code{run(y\_test, batch\_size=B)}, \code{scikit-learn} \code{get\_params}, \code{set\_params}, and \code{clone}, plus bit-identical \code{pickle} and \code{deepcopy}, passing automated GitHub Actions CI across Python 3.10--3.14 (pure NumPy and Numba \code{fast} modes).
 
 % ======================================================================
@@ -394,10 +474,10 @@ All pure-NumPy linear algebra fallbacks use vectorized BLAS routines outside Num
 \label{sec:conclusion}
 
 \paragraph{Limitations.}
-As with all sequential conformal forecasters, non-stationary time series violate i.i.d.\ exchangeability, so finite-sample coverage is empirical and adaptive rather than an exact marginal theorem under arbitrary distribution shift. Additionally, while the multiplicative CSS + 2-pass Hannan--Rissanen bank covers the dominant seasonal and non-seasonal SARIMA orders up to $(2,1,2)(1,1,1)_m$, highly exotic fractional or long-memory ARFIMA structures remain outside the candidate set, and multi-seasonal hourly cycles ($m=[24, 168]$) are better served by our companion \mt{ConformalAutoTBATS}, \mt{ConformalAutoMFLES}, or \mt{ConformalMSTL} models in \code{pyconformal}.
+As with all sequential conformal forecasters, non-stationary time series violate i.i.d.\ exchangeability, so finite-sample coverage is empirical and adaptive rather than an exact marginal theorem under arbitrary distribution shift. Additionally, while the multiplicative CSS + 2-pass Hannan--Rissanen bank covers the dominant seasonal and non-seasonal SARIMA orders up to $(2,1,2)(1,1,1)_m$, highly exotic fractional or long-memory ARFIMA structures remain outside the candidate set, and multi-seasonal hourly cycles ($m=[24, 168]$) are better served by our companion \mt{ConformalAutoTBATS}, \mt{ConformalAutoMFLES}, or \mt{ConformalMSTL} models in \code{conformalforecasting}.
 
 \paragraph{Conclusion.}
-Automatic seasonal ARIMA need neither take 28 seconds per series nor collapse on intermittent retail panels. By replacing Kalman-filter BFGS MLE, one-shot AICc selection, and Gaussian $\sqrt{k}$ intervals with an exact multiplicative CSS + 2-pass Hannan--Rissanen engine, original-scale causal multi-step CV Hedge, Recency-Center + GEB-Stabilized conformal tails, and a Syntetos--Boylan Conformal Hurdle intermittent guard, \textbf{ConformalAutoARIMA} runs \textbf{1,720$\times$ faster} than official \code{statsforecast.AutoARIMA}, beats \textbf{all 24 official M5 organizers} on all 42,840 series in \textbf{71.4 seconds} on 6 CPU cores, and outperforms up to \textbf{39/50 Kaggle Top-50 ML winners} on granular SKU uncertainty with zero machine learning and NumPy as its sole dependency.
+Automatic seasonal ARIMA need neither take 28 seconds per series nor collapse on intermittent retail panels. By replacing Kalman-filter BFGS MLE, one-shot AICc selection, and Gaussian $\sqrt{k}$ intervals with an exact multiplicative CSS + 2-pass Hannan--Rissanen engine, original-scale causal multi-step CV Hedge, Recency-Center + GEB-Stabilized conformal tails, and a Syntetos--Boylan Conformal Hurdle intermittent guard, \textbf{ConformalAutoARIMA} runs \textbf{1,720$\times$ faster} than official \code{statsforecast.AutoARIMA}, beats \textbf{all 24 official M5 organizers} on all 42,840 series in \textbf{71.4 seconds} on 6 CPU cores (outperforming up to \textbf{39/50 Kaggle Top-50 ML winners} on L12 uncertainty), ranks \textbf{\#3 of 84 methods} across 2,811 streaming datasets ($0.593$ rel.\ WIS, exact $94.4\%/90.3\%$ coverage, zero faults) and \textbf{\#3 of 89} on the 158-dataset zero-BOOM core ($0.647$), and enters the 90\% Model Confidence Set on both UCFB v1.1 tracks (\textbf{\#2 Track A} at $0.6404$, \textbf{\#3 Track B} at $0.6617$ and \textbf{81$\times$--106$\times$ faster} than \mt{Laplace}) with NumPy as its sole required dependency.
 
 \FloatBarrier
 \begin{thebibliography}{99}
@@ -476,6 +556,11 @@ V.~Manokhin, B.~Nurmatov, A.~Sreenivas, and Y.~Liang.
 V.~Manokhin.
 \newblock ConformalETS: Distribution-free conformal exponential smoothing for accurate, fast, and calibrated probabilistic forecasting.
 \newblock Preprint, 2026. \url{https://github.com/valeman/conformal-ets}.
+
+\bibitem{manokhin2026ucfb}
+V.~Manokhin.
+\newblock UCFB v1.1: The Unified Conformal Forecasting Benchmark across one-step online and multi-step batch protocols.
+\newblock Preprint \& live leaderboard, 2026. \url{https://conformalbenchmark.org}.
 
 \bibitem{nikolopoulos2011aggregate}
 K.~Nikolopoulos, A.~A. Syntetos, J.~E. Boylan, F.~Petropoulos, and V.~Assimakopoulos.
